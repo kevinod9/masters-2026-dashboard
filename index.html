@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Masters 2026 — Betting Dashboard</title>
+<style>
+  :root {
+    --masters-green: #006B54;
+    --masters-green-dark: #004D3D;
+    --masters-gold: #FFD700;
+    --masters-gold-dim: #B8960F;
+    --bg-dark: #0f1923;
+    --bg-card: #162230;
+    --bg-card-hover: #1c2d40;
+    --text: #e8e8e8;
+    --text-dim: #8899aa;
+    --red: #ff4757;
+    --green-bright: #2ed573;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(180deg, #0a1219 0%, var(--bg-dark) 100%);
+    border-bottom: 3px solid var(--masters-green);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .header-title {
+    font-family: var(--font-serif);
+    font-variant: small-caps;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--masters-gold);
+  }
+  .header-title span { color: var(--text); font-weight: 400; }
+  .header-center {
+    text-align: center;
+  }
+  .header-clock {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .header-round {
+    font-size: 11px;
+    color: var(--masters-green);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .badge-live { background: var(--masters-green); color: #fff; }
+  .badge-static { background: #b8860b; color: #fff; }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, var(--masters-green-dark) 0%, var(--masters-green) 40%, #008060 100%);
+    padding: 60px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    border-bottom: 4px solid var(--masters-gold);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(255,215,0,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-text { max-width: 640px; z-index: 1; }
+  .hero-label {
+    font-family: var(--font-serif);
+    font-variant: small-caps;
+    color: var(--masters-gold);
+    font-size: 14px;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+  .hero-name {
+    font-family: var(--font-serif);
+    font-size: 52px;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+  .hero-narrative {
+    font-size: 16px;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.7;
+    max-width: 560px;
+  }
+  .hero-narrative strong { color: var(--masters-gold); }
+  .hero-silhouette {
+    z-index: 1;
+    opacity: 0.15;
+    flex-shrink: 0;
+  }
+
+  /* ── Section containers ── */
+  .section {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+  .section-title {
+    font-family: var(--font-serif);
+    font-variant: small-caps;
+    font-size: 26px;
+    color: var(--masters-gold);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .section-subtitle {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+
+  /* ── Card grid ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  /* ── My Bets cards ── */
+  .bet-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    border-left: 4px solid var(--masters-green);
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+  .bet-card:hover {
+    background: var(--bg-card-hover);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.12);
+    transform: translateY(-2px);
+  }
+  .bet-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .bet-type {
+    font-size: 11px;
+    color: var(--masters-gold);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+  .bet-status {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .status-pending { background: rgba(255,215,0,0.15); color: var(--masters-gold); }
+  .status-won { background: rgba(46,213,115,0.15); color: var(--green-bright); }
+  .status-lost { background: rgba(255,71,87,0.15); color: var(--red); }
+  .status-live { background: rgba(0,107,84,0.2); color: #2ed573; }
+  .bet-player {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .bet-odds-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .bet-odds {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--masters-gold);
+  }
+  .bet-odds-original {
+    font-size: 14px;
+    color: var(--text-dim);
+    text-decoration: line-through;
+  }
+  .trend-up { color: var(--green-bright); }
+  .trend-down { color: var(--red); }
+  .bet-details {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-dim);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 10px;
+    margin-top: 4px;
+  }
+  .bet-payout { color: var(--green-bright); font-weight: 600; }
+
+  /* ── Recommended bets ── */
+  .rec-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .rec-card:hover {
+    background: var(--bg-card-hover);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.1);
+  }
+  .rec-tag {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+  .tag-chalk { background: rgba(0,107,84,0.2); color: var(--masters-green); border: 1px solid var(--masters-green); }
+  .tag-value { background: rgba(255,215,0,0.12); color: var(--masters-gold); border: 1px solid var(--masters-gold-dim); }
+  .tag-longshot { background: rgba(255,71,87,0.12); color: var(--red); border: 1px solid var(--red); }
+  .rec-stars {
+    color: var(--masters-gold);
+    font-size: 14px;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .star-empty { opacity: 0.25; }
+  .rec-player {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+  .rec-type {
+    font-size: 12px;
+    color: var(--masters-green);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .rec-odds {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--masters-gold);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 12px;
+  }
+  .rec-reason {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    flex: 1;
+    margin-bottom: 16px;
+  }
+  .btn-bet {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--masters-green) 0%, var(--masters-green-dark) 100%);
+    color: var(--masters-gold);
+    text-decoration: none;
+    padding: 10px 24px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(255,215,0,0.2);
+  }
+  .btn-bet:hover {
+    background: linear-gradient(135deg, var(--masters-green-dark) 0%, #003D2D 100%);
+    box-shadow: 0 0 16px rgba(255,215,0,0.2);
+    transform: translateY(-1px);
+  }
+
+  /* ── Odds Board ── */
+  .odds-controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+  .odds-search {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 280px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .odds-search:focus {
+    border-color: var(--masters-green);
+  }
+  .odds-search::placeholder { color: var(--text-dim); }
+  .odds-table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .odds-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .odds-table thead {
+    background: var(--bg-card);
+  }
+  .odds-table th {
+    padding: 14px 18px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .odds-table th:hover { color: var(--masters-gold); }
+  .odds-table th .sort-arrow { margin-left: 4px; font-size: 10px; }
+  .odds-table td {
+    padding: 12px 18px;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    white-space: nowrap;
+  }
+  .odds-table tbody tr {
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .odds-table tbody tr:hover {
+    background: var(--bg-card-hover);
+  }
+  .odds-table .rank { color: var(--text-dim); font-size: 13px; }
+  .odds-table .player-name {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    color: #fff;
+  }
+  .odds-table .odds-cell {
+    font-weight: 700;
+    color: var(--masters-gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .odds-table .prob-cell {
+    color: var(--text-dim);
+  }
+  .odds-flash-green { animation: flashGreen 2s ease; }
+  .odds-flash-red { animation: flashRed 2s ease; }
+
+  @keyframes flashGreen {
+    0% { background: rgba(46,213,115,0.3); }
+    100% { background: transparent; }
+  }
+  @keyframes flashRed {
+    0% { background: rgba(255,71,87,0.3); }
+    100% { background: transparent; }
+  }
+
+  /* ── Footer ── */
+  .footer {
+    border-top: 2px solid var(--masters-green);
+    padding: 32px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 2;
+  }
+  .footer a {
+    color: var(--masters-gold);
+    text-decoration: none;
+  }
+  .footer a:hover { text-decoration: underline; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .header { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+    .header-title { font-size: 16px; }
+    .hero { flex-direction: column; padding: 40px 20px; text-align: center; }
+    .hero-name { font-size: 36px; }
+    .hero-silhouette { display: none; }
+    .section { padding: 32px 16px; }
+    .card-grid { grid-template-columns: 1fr; }
+    .odds-search { width: 100%; }
+    .bet-player { font-size: 18px; }
+    .rec-odds { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="header">
+  <div class="header-title">The Masters <span>2026</span></div>
+  <div class="header-center">
+    <div class="header-round" id="tournament-status">April 9–12 · Augusta National</div>
+    <div class="header-clock" id="clock"></div>
+  </div>
+  <div>
+    <span class="badge badge-static" id="data-badge">STATIC</span>
+  </div>
+</header>
+
+<!-- ══════════ RORY HERO ══════════ -->
+<section class="hero">
+  <div class="hero-text">
+    <div class="hero-label">The Defending Champion</div>
+    <h1 class="hero-name">Rory McIlroy</h1>
+    <p class="hero-narrative">
+      In 2025, Rory conquered Augusta National in the most dramatic fashion — birdieing the 18th in a sudden-death playoff against Justin Rose to complete the <strong>career Grand Slam</strong>. Only the sixth man in history to hold all four majors. Now he returns as defending champion, chasing something no one has done since Tiger Woods in 2002: <strong>back-to-back green jackets</strong>.
+    </p>
+  </div>
+  <svg class="hero-silhouette" width="220" height="300" viewBox="0 0 220 300" fill="white">
+    <path d="M110 20 C110 20 108 25 106 30 L104 35 C102 40 100 42 98 44 L80 55 C75 58 70 60 68 65 L65 75 C63 82 65 88 70 92 L85 100 C90 103 92 108 90 115 L85 140 C83 150 80 158 78 165 L75 180 C73 190 72 200 73 210 L75 240 C76 255 78 265 80 275 L82 290 L90 290 L92 275 C94 260 96 250 97 240 L100 210 C101 200 102 195 104 190 L108 175 C110 168 112 168 114 175 L118 190 C120 195 121 200 122 210 L125 240 C126 250 128 260 130 275 L132 290 L140 290 L142 275 C144 265 146 255 147 240 L149 210 C150 200 149 190 147 180 L144 165 C142 158 139 150 137 140 L132 115 C130 108 132 103 137 100 L152 92 C157 88 159 82 157 75 L154 65 C152 60 147 58 142 55 L124 44 C122 42 120 40 118 35 L116 30 C114 25 112 20 110 20Z"/>
+    <ellipse cx="110" cy="12" rx="12" ry="14"/>
+    <path d="M68 65 L25 45 C20 43 15 45 18 50 L55 70" stroke="white" stroke-width="3" fill="none"/>
+    <line x1="25" y1="45" x2="5" y2="35" stroke="white" stroke-width="2"/>
+  </svg>
+</section>
+
+<!-- ══════════ MY BETS ══════════ -->
+<section class="section">
+  <h2 class="section-title">My Bets</h2>
+  <p class="section-subtitle">Click any bet to view on DraftKings. Edit the MY_BETS array in the source to track your wagers.</p>
+  <div class="card-grid" id="my-bets-grid"></div>
+</section>
+
+<!-- ══════════ RECOMMENDED BETS ══════════ -->
+<section class="section" style="background: linear-gradient(180deg, rgba(0,107,84,0.05) 0%, transparent 100%); border-radius: 0;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <h2 class="section-title">Recommended Bets</h2>
+    <p class="section-subtitle">8 research-backed picks for Masters week. Odds update live when connected to DraftKings.</p>
+    <div class="card-grid" id="rec-bets-grid"></div>
+  </div>
+</section>
+
+<!-- ══════════ ODDS BOARD ══════════ -->
+<section class="section">
+  <h2 class="section-title">Outright Odds Board</h2>
+  <p class="section-subtitle">Top 30 players · Auto-updates every 60s · Click any row to bet on DraftKings</p>
+  <div class="odds-controls">
+    <input type="text" class="odds-search" id="odds-search" placeholder="Search players...">
+  </div>
+  <div class="odds-table-wrap">
+    <table class="odds-table">
+      <thead>
+        <tr>
+          <th onclick="sortTable(0)"># <span class="sort-arrow"></span></th>
+          <th onclick="sortTable(1)">Player <span class="sort-arrow"></span></th>
+          <th onclick="sortTable(2)">Odds <span class="sort-arrow"></span></th>
+          <th onclick="sortTable(3)">Implied Prob <span class="sort-arrow"></span></th>
+          <th>Trend</th>
+        </tr>
+      </thead>
+      <tbody id="odds-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="footer">
+  <div>Last updated: <span id="last-updated">—</span></div>
+  <div>Data from <a href="https://sportsbook.draftkings.com/leagues/golf/us-masters" target="_blank" rel="noopener noreferrer">DraftKings Sportsbook</a></div>
+  <div style="margin-top: 8px; font-size: 11px;">Gambling involves risk. Please bet responsibly. This dashboard is for personal tracking only.</div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CONFIGURATION — Edit these to track your bets
+// ═══════════════════════════════════════════════════════
+
+const MY_BETS = [
+  {
+    player: 'Rory McIlroy',
+    type: 'Outright Winner',
+    oddsPlaced: '+900',
+    stake: 50,
+    status: 'pending', // pending | live | won | lost
+    dkLink: 'tournament-winner'
+  },
+  {
+    player: 'Rory McIlroy',
+    type: 'Top 5 Finish',
+    oddsPlaced: '+225',
+    stake: 100,
+    status: 'pending',
+    dkLink: 'top-5'
+  },
+  {
+    player: 'Scottie Scheffler',
+    type: 'Outright Winner',
+    oddsPlaced: '+650',
+    stake: 75,
+    status: 'pending',
+    dkLink: 'tournament-winner'
+  },
+  {
+    player: 'Xander Schauffele',
+    type: 'Outright Winner',
+    oddsPlaced: '+1100',
+    stake: 25,
+    status: 'pending',
+    dkLink: 'tournament-winner'
+  },
+  {
+    player: 'Ludvig Åberg',
+    type: 'Top 5 Finish',
+    oddsPlaced: '+400',
+    stake: 40,
+    status: 'pending',
+    dkLink: 'top-5'
+  },
+];
+
+const RECOMMENDED_BETS = [
+  {
+    player: 'Scottie Scheffler',
+    type: 'Outright Winner',
+    odds: '+650',
+    confidence: 5,
+    tag: 'chalk',
+    reason: "World No. 1, won the Masters in '22 and '24. Most dominant player at Augusta of his generation — elite iron play, surgical course management, and the composure of a monk. Even at short odds, the most likely ticket to cash."
+  },
+  {
+    player: 'Rory McIlroy',
+    type: 'Outright Winner',
+    odds: '+900',
+    confidence: 4,
+    tag: 'value',
+    reason: "Defending champion who finally conquered his Augusta demons last April. The Grand Slam monkey is off his back — he plays free now. Historically, Masters champions who return confident play significantly better."
+  },
+  {
+    player: 'Rory McIlroy',
+    type: 'Top 5 Finish',
+    odds: '+225',
+    confidence: 5,
+    tag: 'chalk',
+    reason: "Rory has finished top 10 in 7 of his last 10 Augusta appearances, even before winning. As defending champion with zero Grand Slam pressure, this is the safer, higher-probability way to back the McIlroy narrative."
+  },
+  {
+    player: 'Xander Schauffele',
+    type: 'Outright Winner',
+    odds: '+1100',
+    confidence: 4,
+    tag: 'value',
+    reason: "Two-time major champion (2024 PGA and Open). Augusta has been his white whale — T2 in 2019, consistently in contention. Elite all-around game that's tailor-made for this course. Due for a green jacket."
+  },
+  {
+    player: 'Collin Morikawa',
+    type: 'Top 10 Finish',
+    odds: '+300',
+    confidence: 4,
+    tag: 'value',
+    reason: "Two-time major winner with the best iron play in golf. Augusta rewards precision ball-strikers above all else, and his game keeps maturing. Excellent risk/reward at these odds for a top 10."
+  },
+  {
+    player: 'Ludvig Åberg',
+    type: 'Top 5 Finish',
+    odds: '+400',
+    confidence: 3,
+    tag: 'value',
+    reason: "Finished T2 in his very first Masters (2024). Has Augusta experience now, zero fear of the big stage, and generational talent still on the rise. Top 5 gives enough margin for his massive upside."
+  },
+  {
+    player: 'Tommy Fleetwood',
+    type: 'Outright Winner',
+    odds: '+4500',
+    confidence: 2,
+    tag: 'longshot',
+    reason: "Perennial major contender who has never broken through. Augusta suits his elite shot-shaping with multiple top-15 finishes. At 45/1, a small unit bet pays enormous if the stars align this week."
+  },
+  {
+    player: 'Scottie Scheffler',
+    type: 'Top American',
+    odds: '+130',
+    confidence: 4,
+    tag: 'chalk',
+    reason: "If DraftKings offers a \"top American\" or \"nationality\" market, backing the best player in the world at plus money is a gift. Augusta is his best venue and no American is close to his level right now."
+  }
+];
+
+const FALLBACK_ODDS = [
+  { rank: 1, player: 'Scottie Scheffler', odds: '+650', prob: '13.3%' },
+  { rank: 2, player: 'Rory McIlroy', odds: '+900', prob: '10.0%' },
+  { rank: 3, player: 'Xander Schauffele', odds: '+1100', prob: '8.3%' },
+  { rank: 4, player: 'Jon Rahm', odds: '+1400', prob: '6.7%' },
+  { rank: 5, player: 'Collin Morikawa', odds: '+1600', prob: '5.9%' },
+  { rank: 6, player: 'Ludvig Åberg', odds: '+1800', prob: '5.3%' },
+  { rank: 7, player: 'Bryson DeChambeau', odds: '+2000', prob: '4.8%' },
+  { rank: 8, player: 'Viktor Hovland', odds: '+2200', prob: '4.3%' },
+  { rank: 9, player: 'Patrick Cantlay', odds: '+2500', prob: '3.8%' },
+  { rank: 10, player: 'Hideki Matsuyama', odds: '+2800', prob: '3.4%' },
+  { rank: 11, player: 'Shane Lowry', odds: '+3000', prob: '3.2%' },
+  { rank: 12, player: 'Wyndham Clark', odds: '+3000', prob: '3.2%' },
+  { rank: 13, player: 'Tommy Fleetwood', odds: '+4500', prob: '2.2%' },
+  { rank: 14, player: 'Justin Thomas', odds: '+4500', prob: '2.2%' },
+  { rank: 15, player: 'Brooks Koepka', odds: '+5000', prob: '2.0%' },
+  { rank: 16, player: 'Cameron Smith', odds: '+5000', prob: '2.0%' },
+  { rank: 17, player: 'Tony Finau', odds: '+5500', prob: '1.8%' },
+  { rank: 18, player: 'Sungjae Im', odds: '+5500', prob: '1.8%' },
+  { rank: 19, player: 'Max Homa', odds: '+6000', prob: '1.6%' },
+  { rank: 20, player: 'Sahith Theegala', odds: '+6000', prob: '1.6%' },
+  { rank: 21, player: 'Robert MacIntyre', odds: '+6500', prob: '1.5%' },
+  { rank: 22, player: 'Jordan Spieth', odds: '+6500', prob: '1.5%' },
+  { rank: 23, player: 'Tiger Woods', odds: '+8000', prob: '1.2%' },
+  { rank: 24, player: 'Joaquín Niemann', odds: '+8000', prob: '1.2%' },
+  { rank: 25, player: 'Matt Fitzpatrick', odds: '+8000', prob: '1.2%' },
+  { rank: 26, player: 'Dustin Johnson', odds: '+10000', prob: '1.0%' },
+  { rank: 27, player: 'Adam Scott', odds: '+10000', prob: '1.0%' },
+  { rank: 28, player: 'Phil Mickelson', odds: '+15000', prob: '0.7%' },
+  { rank: 29, player: 'Justin Rose', odds: '+15000', prob: '0.7%' },
+  { rank: 30, player: 'Min Woo Lee', odds: '+15000', prob: '0.7%' },
+];
+
+// ═══════════════════════════════════════════════════════
+//  DRAFTKINGS INTEGRATION
+// ═══════════════════════════════════════════════════════
+
+const DK_BASE = 'https://sportsbook.draftkings.com/leagues/golf/us-masters';
+const DK_API = 'https://sportsbook.draftkings.com/sites/US-SB/api/v5/eventgroups';
+const PROXY_URL = 'http://localhost:3001/dk';
+const CANDIDATE_IDS = [88808, 92483, 88812, 92485, 92486, 88809];
+
+let dataSource = 'static';
+let currentOdds = {};
+let previousOdds = {};
+let workingTier = null;
+
+function dkLink(subcategory) {
+  if (!subcategory) return DK_BASE;
+  if (subcategory === 'tournament-matchups') {
+    return `${DK_BASE}?category=tournament-matchups`;
+  }
+  return `${DK_BASE}?category=tournament-lines&subcategory=${subcategory}`;
+}
+
+function oddsToProb(odds) {
+  const n = parseInt(odds);
+  if (isNaN(n)) return '—';
+  if (n > 0) return ((100 / (n + 100)) * 100).toFixed(1) + '%';
+  return ((Math.abs(n) / (Math.abs(n) + 100)) * 100).toFixed(1) + '%';
+}
+
+function calcPayout(stake, odds) {
+  const n = parseInt(odds);
+  if (isNaN(n) || !stake) return 0;
+  if (n > 0) return stake + (stake * n / 100);
+  return stake + (stake * 100 / Math.abs(n));
+}
+
+// Try fetching DraftKings data through proxy or public CORS proxy
+async function fetchDKOdds() {
+  // Tier 1: Local proxy
+  for (const id of CANDIDATE_IDS) {
+    try {
+      const resp = await fetch(`${PROXY_URL}?id=${id}`, { signal: AbortSignal.timeout(5000) });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && parseDKData(data)) {
+          workingTier = 'proxy';
+          return true;
+        }
+      }
+    } catch (e) { /* try next */ }
+  }
+
+  // Tier 2: Public CORS proxy
+  for (const id of CANDIDATE_IDS) {
+    try {
+      const url = `${DK_API}/${id}?format=json`;
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+      const resp = await fetch(proxyUrl, { signal: AbortSignal.timeout(8000) });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && parseDKData(data)) {
+          workingTier = 'allorigins';
+          return true;
+        }
+      }
+    } catch (e) { /* try next */ }
+  }
+
+  return false;
+}
+
+function parseDKData(data) {
+  try {
+    const cats = data.eventGroup?.offerCategories || data.eventCategories || [];
+    for (const cat of cats) {
+      const offers = cat.offerSubcategoryDescriptors || cat.offers || [];
+      for (const offer of offers) {
+        const outcomesList = offer.offerSubcategory?.offers?.[0]?.outcomes
+          || offer.outcomes || [];
+        for (const outcome of outcomesList) {
+          if (outcome.label && outcome.oddsAmerican) {
+            currentOdds[outcome.label] = outcome.oddsAmerican;
+          }
+        }
+      }
+    }
+    return Object.keys(currentOdds).length > 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function initData() {
+  const live = await fetchDKOdds();
+  if (live) {
+    dataSource = 'live';
+    updateBadge();
+    updateOddsBoard();
+  } else {
+    dataSource = 'static';
+    updateBadge();
+    loadFallbackOdds();
+  }
+}
+
+function loadFallbackOdds() {
+  FALLBACK_ODDS.forEach(p => { currentOdds[p.player] = p.odds; });
+  renderOddsBoard(FALLBACK_ODDS);
+}
+
+function updateBadge() {
+  const badge = document.getElementById('data-badge');
+  if (dataSource === 'live') {
+    badge.textContent = 'LIVE';
+    badge.className = 'badge badge-live';
+  } else {
+    badge.textContent = 'STATIC';
+    badge.className = 'badge badge-static';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════════════════
+
+function renderMyBets() {
+  const grid = document.getElementById('my-bets-grid');
+  grid.innerHTML = MY_BETS.map(bet => {
+    const currentOdd = currentOdds[bet.player] || bet.oddsPlaced;
+    const payout = calcPayout(bet.stake, bet.oddsPlaced);
+    const statusClass = `status-${bet.status}`;
+    const link = dkLink(bet.dkLink);
+
+    return `
+      <a href="${link}" target="_blank" rel="noopener noreferrer" class="bet-card">
+        <div class="bet-card-header">
+          <span class="bet-type">${bet.type}</span>
+          <span class="bet-status ${statusClass}">${bet.status}</span>
+        </div>
+        <div class="bet-player">${bet.player}</div>
+        <div class="bet-odds-row">
+          <span class="bet-odds">${currentOdd}</span>
+          ${currentOdd !== bet.oddsPlaced ? `<span class="bet-odds-original">${bet.oddsPlaced}</span>` : ''}
+        </div>
+        <div class="bet-details">
+          <span>Stake: $${bet.stake}</span>
+          <span class="bet-payout">Payout: $${payout.toFixed(2)}</span>
+        </div>
+      </a>
+    `;
+  }).join('');
+}
+
+function renderRecBets() {
+  const grid = document.getElementById('rec-bets-grid');
+  grid.innerHTML = RECOMMENDED_BETS.map(bet => {
+    const stars = Array.from({ length: 5 }, (_, i) =>
+      i < bet.confidence ? '★' : '<span class="star-empty">★</span>'
+    ).join('');
+    const tagClass = `tag-${bet.tag}`;
+    const link = bet.type.includes('Top 5') ? dkLink('top-5')
+               : bet.type.includes('Top 10') ? dkLink('top-10')
+               : bet.type.includes('Winner') ? dkLink('tournament-winner')
+               : dkLink(null);
+
+    return `
+      <div class="rec-card">
+        <span class="rec-tag ${tagClass}">${bet.tag.toUpperCase()}</span>
+        <div class="rec-stars">${stars}</div>
+        <div class="rec-player">${bet.player}</div>
+        <div class="rec-type">${bet.type}</div>
+        <div class="rec-odds">${currentOdds[bet.player] || bet.odds}</div>
+        <div class="rec-reason">${bet.reason}</div>
+        <a href="${link}" target="_blank" rel="noopener noreferrer" class="btn-bet">Bet Now on DraftKings →</a>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderOddsBoard(players) {
+  const tbody = document.getElementById('odds-tbody');
+  tbody.innerHTML = players.map(p => {
+    const current = currentOdds[p.player] || p.odds;
+    const prob = oddsToProb(current);
+    const prev = previousOdds[p.player];
+    let trend = '';
+    if (prev && prev !== current) {
+      const prevNum = parseInt(prev);
+      const currNum = parseInt(current);
+      if (currNum < prevNum) trend = '<span class="trend-up">▲</span>';
+      else if (currNum > prevNum) trend = '<span class="trend-down">▼</span>';
+    }
+
+    return `
+      <tr onclick="window.open('${dkLink('tournament-winner')}', '_blank')">
+        <td class="rank">${p.rank}</td>
+        <td class="player-name">${p.player}</td>
+        <td class="odds-cell" data-player="${p.player}">${current}</td>
+        <td class="prob-cell">${prob}</td>
+        <td>${trend}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function updateOddsBoard() {
+  const players = FALLBACK_ODDS.map(p => ({
+    ...p,
+    odds: currentOdds[p.player] || p.odds
+  }));
+  renderOddsBoard(players);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SORTING & FILTERING
+// ═══════════════════════════════════════════════════════
+
+let sortCol = 0;
+let sortAsc = true;
+
+function sortTable(col) {
+  if (sortCol === col) sortAsc = !sortAsc;
+  else { sortCol = col; sortAsc = true; }
+
+  const players = [...FALLBACK_ODDS].map(p => ({
+    ...p,
+    odds: currentOdds[p.player] || p.odds,
+  }));
+
+  players.sort((a, b) => {
+    let va, vb;
+    switch (col) {
+      case 0: va = a.rank; vb = b.rank; break;
+      case 1: va = a.player; vb = b.player; break;
+      case 2: va = parseInt(a.odds); vb = parseInt(b.odds); break;
+      case 3: va = parseFloat(oddsToProb(a.odds)); vb = parseFloat(oddsToProb(b.odds)); break;
+      default: return 0;
+    }
+    if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va - vb : vb - va;
+  });
+
+  renderOddsBoard(players);
+}
+
+document.getElementById('odds-search').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  const rows = document.querySelectorAll('#odds-tbody tr');
+  rows.forEach(row => {
+    const name = row.querySelector('.player-name')?.textContent.toLowerCase() || '';
+    row.style.display = name.includes(q) ? '' : 'none';
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+//  CLOCK & POLLING
+// ═══════════════════════════════════════════════════════
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', second: '2-digit',
+    timeZoneName: 'short'
+  });
+
+  // Tournament status
+  const apr9 = new Date(2026, 3, 9);
+  const apr12 = new Date(2026, 3, 12, 23, 59);
+  const statusEl = document.getElementById('tournament-status');
+  if (now >= apr9 && now <= apr12) {
+    const day = now.getDate() - 8;
+    const rounds = ['Round 1 · Thursday', 'Round 2 · Friday', 'Round 3 · Saturday', 'Final Round · Sunday'];
+    statusEl.textContent = rounds[Math.min(day - 1, 3)] || 'Tournament Week';
+    statusEl.style.color = '#2ed573';
+  } else if (now < apr9) {
+    const days = Math.ceil((apr9 - now) / 86400000);
+    statusEl.textContent = `${days} days until The Masters · Augusta National`;
+  } else {
+    statusEl.textContent = 'Tournament Complete · Augusta National';
+  }
+}
+
+function updateTimestamp() {
+  document.getElementById('last-updated').textContent = new Date().toLocaleString('en-US', {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'
+  });
+}
+
+async function poll() {
+  if (dataSource !== 'live' && !workingTier) return;
+  previousOdds = { ...currentOdds };
+  const live = await fetchDKOdds();
+  if (live) {
+    updateOddsBoard();
+    renderMyBets();
+    renderRecBets();
+    updateTimestamp();
+
+    // Flash changed cells
+    document.querySelectorAll('.odds-cell').forEach(cell => {
+      const player = cell.dataset.player;
+      if (previousOdds[player] && previousOdds[player] !== currentOdds[player]) {
+        const prev = parseInt(previousOdds[player]);
+        const curr = parseInt(currentOdds[player]);
+        cell.classList.remove('odds-flash-green', 'odds-flash-red');
+        void cell.offsetWidth; // force reflow
+        cell.classList.add(curr < prev ? 'odds-flash-green' : 'odds-flash-red');
+      }
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+
+(async function init() {
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  renderMyBets();
+  renderRecBets();
+
+  await initData();
+  updateTimestamp();
+
+  // Poll every 60s
+  setInterval(poll, 60000);
+})();
+</script>
+</body>
+</html>
